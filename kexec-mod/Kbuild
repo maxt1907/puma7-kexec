@@ -1,0 +1,8 @@
+obj-m := puma7kexec.o
+puma7kexec-y := main.o kexec_core.o machine_kexec_32.o relocate_kernel_32.o
+# The vendor module loader rejects COMMON symbols ("please compile with
+# -fno-common"), so force the kernel default here. linux/kexec.h + asm/kexec.h
+# gate struct kimage and the PA_*/KEXEC_TYPE_* defines behind CONFIG_KEXEC (the
+# device kernel is built =n); re-expose them for our objects only.
+ccflags-y := -DCONFIG_KEXEC=1 -fno-common -Wno-error
+asflags-y := -DCONFIG_KEXEC=1

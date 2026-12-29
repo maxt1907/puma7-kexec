@@ -1,0 +1,26 @@
+# Vendor sources must never be committed (license + size).
+vendor/
+*.tar.gz
+*.tar.bz2
+*.tgz
+# Build artefacts
+build/
+*.ko
+*.o
+*.mod
+*.mod.c
+*.cmd
+*.order
+*.symvers
+*.efi
+# QEMU scratch
+qemu/run/
+# out-of-tree module build leftovers
+*.mod.c
+*.mod
+modules.order
+Module.symvers
+.*.cmd
+.tmp_versions/
+*.symvers
+kexec-mod/.config

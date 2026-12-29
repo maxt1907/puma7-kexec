@@ -1,0 +1,41 @@
+# puma7-kexec loader: patches to kexec-tools 2.0.28
+# Apply after: apt-get source kexec-tools  (or fetch 2.0.28 tarball)
+### FILE: kexec/kexec-syscall.h  (replace the kexec_load() inline)
+/* puma7-kexec: route kexec_load through the out-of-tree module instead of the
+ * (absent) kexec_load syscall on the vendor 3.12 kernel. */
+#include <sys/ioctl.h>
+#include <fcntl.h>
+#include <stdio.h>
+struct pk_load {
+	unsigned long entry;
+	unsigned long nr_segments;
+	unsigned long segments;
+	unsigned long flags;
+};
+#define PK_IOC_MAGIC	'K'
+#define PK_IOC_LOAD	_IOW(PK_IOC_MAGIC, 1, struct pk_load)
+#define PK_IOC_GO	_IO(PK_IOC_MAGIC, 2)
+#define PK_IOC_UNLOAD	_IO(PK_IOC_MAGIC, 3)
+#define PK_DEV		"/dev/pumakexec"
+
+static inline long kexec_load(void *entry, unsigned long nr_segments,
+			struct kexec_segment *segments, unsigned long flags)
+{
+	struct pk_load l;
+	long r;
+	int fd = open(PK_DEV, O_RDWR);
+	if (fd < 0) { perror("open " PK_DEV); return -1; }
+	l.entry = (unsigned long)entry;
+	l.nr_segments = nr_segments;
+	l.segments = (unsigned long)segments;
+	l.flags = flags;
+	r = ioctl(fd, PK_IOC_LOAD, &l);
+	close(fd);
+	return r;
+}
+### FILE: kexec/kexec.c  (replace 'reboot(LINUX_REBOOT_CMD_KEXEC);')
+		/* puma7-kexec: trigger the switch via the module, not reboot(2). */
+		int fd = open(PK_DEV, O_RDWR);
+		if (fd < 0) { perror("open " PK_DEV); return -1; }
+		ioctl(fd, PK_IOC_GO);
+		close(fd);
